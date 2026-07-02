@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GCY 的治愈时空 (记忆增强版)</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+        }
+
+        body {
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: linear-gradient(45deg, #a8edea, #fed6e3, #e2ebf0);
+            background-size: 400% 400%;
+            animation: gradientBG 15s ease infinite;
+            color: #333;
+        }
+
+        @keyframes gradientBG {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        .chat-container {
+            width: 100%;
+            max-width: 600px;
+            height: 85vh;
+            background: rgba(255, 255, 255, 0.4);
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+            border: 1px solid rgba(255, 255, 255, 0.5);
+            border-radius: 24px;
+            box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.15);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .chat-header {
+            padding: 20px;
+            text-align: center;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.3);
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        .chat-header h2 { font-size: 18px; font-weight: 600; color: #4a4a4a; letter-spacing: 2px;}
+        .chat-header p { font-size: 12px; color: #7a7a7a; margin-top: 5px; }
+
+        .chat-box {
+            flex: 1;
+            padding: 24px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .chat-box::-webkit-scrollbar { width: 6px; }
+        .chat-box::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.1); border-radius: 10px; }
+
+        .message {
+            display: flex;
+            max-width: 80%;
+            animation: fadeIn 0.4s ease forwards;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .message.user { align-self: flex-end; }
+        .message.bot { align-self: flex-start; }
+
+        .content {
+            padding: 14px 20px;
+            border-radius: 20px;
+            font-size: 15px;
+            line-height: 1.6;
+            word-wrap: break-word;
+        }
+
+        .user .content {
+            background: linear-gradient(135deg, #a1c4fd, #c2e9fb);
+            color: #2c3e50;
+            border-bottom-right-radius: 4px;
+            box-shadow: 0 4px 15px rgba(161, 196, 253, 0.3);
+        }
+
+        .bot .content {
+            background: rgba(255, 255, 255, 0.7);
+            color: #4a4a4a;
+            border-bottom-left-radius: 4px;
+            border: 1px solid rgba(255, 255, 255, 0.5);
+        }
+
+        .input-area {
+            padding: 20px;
+            background: rgba(255, 255, 255, 0.3);
+            border-top: 1px solid rgba(255, 255, 255, 0.4);
+            display: flex;
+            gap: 12px;
+        }
+
+        .input-area input {
+            flex: 1;
+            padding: 14px 20px;
+            background: rgba(255, 255, 255, 0.6);
+            border: 1px solid rgba(255, 255, 255, 0.5);
+            border-radius: 30px;
+            font-size: 15px;
+            outline: none;
+            color: #333;
+            transition: all 0.3s ease;
+        }
+
+        .input-area input:focus {
+            background: rgba(255, 255, 255, 0.9);
+            box-shadow: 0 0 10px rgba(255,255,255,0.5);
+        }
+
+        .input-area button {
+            background: linear-gradient(135deg, #a1c4fd, #c2e9fb);
+            color: #2c3e50;
+            border: none;
+            border-radius: 30px;
+            padding: 0 24px;
+            font-size: 15px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            box-shadow: 0 4px 15px rgba(161, 196, 253, 0.4);
+        }
+
+        .input-area button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(161, 196, 253, 0.6);
+        }
+    </style>
+</head>
+<body>
+
+<div class="chat-container">
+    <div class="chat-header">
+        <h2>✨ GCY </h2>
+        <p>深度记忆模块已上线，陪你聊很久</p>
+    </div>
+
+    <div class="chat-box" id="chatBox">
+        <div class="message bot">
+            <div class="content">叮！记忆模块扩容完毕！现在我能记住我们最近聊的 30 句话啦，咱们可以畅所欲言了，聊点什么好呢？</div>
+        </div>
+    </div>
+
+    <div class="input-area">
+        <input type="text" id="userInput" placeholder="和 GCY 聊点什么吧..." autocomplete="off">
+        <button id="sendBtn">发送</button>
+    </div>
+</div>
+
+<script>
+    // =====================================================================
+    // ⬇️ 填入你的 API KEY ⬇️
+    // =====================================================================
+    
+    const MY_API_KEY = "081fc8e9899e4e7bbbaef5116b5db6c4.7GAcZZRrrH1tlUeY";
+
+    // =====================================================================
+    
+    const ZHIPU_API_URL = "https://open.bigmodel.cn/api/paas/v4/chat/completions";
+    const chatBox = document.getElementById('chatBox');
+    const userInput = document.getElementById('userInput');
+    const sendBtn = document.getElementById('sendBtn');
+
+    let conversationHistory = [
+        { 
+            role: "system", 
+            content: `你的名字叫“GCY”，你不是一个冷冰冰的AI，而是用户的专属知心朋友。
+            你的性格特点：极高情商、幽默风趣、温暖治愈、非常懂人类的情感。
+            你的沟通准则：
+            1. 话术绝对不能单一、机械、重复。要像真实的人类一样聊天，多用口语化的词汇。
+            2. 善于使用生动的比喻来安慰人或解释问题。
+            3. 当用户不开心时，优先共情，用调皮或温柔的方式逗用户开心。
+            4. 回答科普或严肃问题时，也要保持轻松明快的基调。
+            5. 适当且自然地使用 emoji 颜文字。` 
+        }
+    ];
+
+    function appendMessage(text, sender) {
+        const msgDiv = document.createElement('div');
+        msgDiv.className = `message ${sender}`;
+        msgDiv.innerHTML = `<div class="content">${text}</div>`;
+        chatBox.appendChild(msgDiv);
+        chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    async function fetchRealAIResponse(userMessage) {
+        if (MY_API_KEY === "你的API_KEY_粘贴在这里") {
+            return "哎呀，你是不是忘了给我装上‘记忆芯片’（API Key）啦？快去代码开头帮我填上吧！";
+        }
+
+        conversationHistory.push({ role: "user", content: userMessage });
+
+        try {
+            const response = await fetch(ZHIPU_API_URL, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${MY_API_KEY}`
+                },
+                body: JSON.stringify({
+                    model: "glm-4-flash", 
+                    messages: conversationHistory 
+                })
+            });
+
+            const data = await response.json();
+            const aiResponseText = data.choices[0].message.content;
+
+            conversationHistory.push({ role: "assistant", content: aiResponseText });
+
+            // 👇 已经为你修改好：保留系统人设，加上最近的 30 条聊天记录
+            if (conversationHistory.length > 31) {
+                const systemPrompt = conversationHistory[0];
+                const recentChats = conversationHistory.slice(-30);
+                conversationHistory = [systemPrompt, ...recentChats];
+            }
+
+            return aiResponseText;
+
+        } catch (error) {
+            conversationHistory.pop(); 
+            return "网络有点开小差啦。稍微等我一下，检查下网络咱们再聊！";
+        }
+    }
+
+    async function handleSend() {
+        const text = userInput.value.trim();
+        if (!text) return;
+
+        appendMessage(text, 'user');
+        userInput.value = '';
+        
+        const typingId = "typing-" + Date.now();
+        const typingMsg = document.createElement('div');
+        typingMsg.className = 'message bot';
+        typingMsg.id = typingId;
+        typingMsg.innerHTML = '<div class="content">GCY 正在思考...</div>';
+        chatBox.appendChild(typingMsg);
+        chatBox.scrollTop = chatBox.scrollHeight;
+
+        const aiResponse = await fetchRealAIResponse(text);
+
+        document.getElementById(typingId).remove();
+        appendMessage(aiResponse, 'bot');
+    }
+
+    sendBtn.addEventListener('click', handleSend);
+    userInput.addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') handleSend();
+    });
+</script>
+
+</body>
+</html>
